@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Megthiran Intern Companion App</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f1f5f9;
+            color: #1e293b;
+        }
+
+        header {
+            background: #172554;
+            color: white;
+            text-align: center;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 850px;
+            margin: 30px auto;
+            padding: 15px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000012;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            margin: 10px 0;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+        }
+
+        button {
+            padding: 12px 18px;
+            border: none;
+            border-radius: 7px;
+            background: #2563eb;
+            color: white;
+            cursor: pointer;
+            margin: 5px 3px;
+        }
+
+        button:hover {
+            background: #1d4ed8;
+        }
+
+        .task {
+            background: #f8fafc;
+            border-left: 5px solid #2563eb;
+            padding: 14px;
+            margin: 12px 0;
+            border-radius: 7px;
+        }
+
+        .online {
+            color: green;
+            font-weight: bold;
+        }
+
+        .offline {
+            color: red;
+            font-weight: bold;
+        }
+
+        .pending {
+            color: #d97706;
+        }
+
+        .synced {
+            color: green;
+        }
+
+        .delete {
+            background: #dc2626;
+        }
+
+        footer {
+            text-align: center;
+            padding: 20px;
+            color: #64748b;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>Megthiran Intern Companion App</h1>
+        <p>Task 5 - Resilient Mobile Experience</p>
+    </header>
+
+    <div class="container">
+
+        <div class="card">
+            <h2>Internet Connection</h2>
+            <p id="connection">Checking...</p>
+        </div>
+
+        <div class="card">
+            <h2>Add Internship Task</h2>
+
+            <input type="text" id="taskInput" placeholder="Enter your internship task">
+
+            <button onclick="addTask()">Add Task</button>
+        </div>
+
+        <div class="card">
+            <h2>My Internship Tasks</h2>
+            <div id="taskList"></div>
+        </div>
+
+        <div class="card">
+            <h2>Notifications</h2>
+
+            <p>Get reminders about your internship activities.</p>
+
+            <button onclick="enableNotifications()">
+                Enable Notifications
+            </button>
+
+            <button onclick="sendNotification()">
+                Send Reminder
+            </button>
+        </div>
+
+        <div class="card">
+            <h2>Background Synchronization</h2>
+
+            <p>
+                Your tasks are stored locally when internet
+                is unavailable.
+            </p>
+
+            <button onclick="syncTasks()">Sync Now</button>
+
+            <p id="syncStatus">Waiting for activity...</p>
+        </div>
+
+    </div>
+
+    <footer>
+        Megthiran Intern Companion App | Task 5
+    </footer>
+
+    <script>
+
+        // Load tasks from local storage
+        let tasks = JSON.parse(
+            localStorage.getItem("internTasks")
+        ) || [];
+
+        // Save tasks locally
+        function saveTasks() {
+            localStorage.setItem(
+                "internTasks",
+                JSON.stringify(tasks)
+            );
+        }
+
+        // Add internship task
+        function addTask() {
+
+            const input = document.getElementById("taskInput");
+
+            const taskName = input.value.trim();
+
+            if (taskName === "") {
+                alert("Please enter a task!");
+                return;
+            }
+
+            const task = {
+                id: Date.now(),
+                title: taskName,
+                synced: false
+            };
+
+            tasks.push(task);
+
+            saveTasks();
+
+            input.value = "";
+
+            displayTasks();
+
+            document.getElementById("syncStatus").textContent =
+                "Task saved locally. Waiting for synchronization.";
+
+        }
+
+        // Display tasks
+        function displayTasks() {
+
+            const list = document.getElementById("taskList");
+
+            list.innerHTML = "";
+
+            if (tasks.length === 0) {
+                list.innerHTML = "<p>No tasks added yet.</p>";
+                return;
+            }
+
+            tasks.forEach(task => {
+
+                const div = document.createElement("div");
+
+                div.className = "task";
+
+                const heading = document.createElement("strong");
+                heading.textContent = task.title;
+
+                const status = document.createElement("p");
+
+                status.className = task.synced ? "synced" : "pending";
+
+                status.textContent = task.synced
+                    ? "Synchronized"
+                    : "Waiting for synchronization";
+
+                const deleteButton = document.createElement("button");
+
+                deleteButton.textContent = "Delete";
+                deleteButton.className = "delete";
+
+                deleteButton.onclick = function () {
+                    deleteTask(task.id);
+                };
+
+                div.appendChild(heading);
+                div.appendChild(status);
+                div.appendChild(deleteButton);
+
+                list.appendChild(div);
+
+            });
+
+        }
+
+        // Delete task
+        function deleteTask(id) {
+
+            tasks = tasks.filter(task => task.id !== id);
+
+            saveTasks();
+
+            displayTasks();
+
+        }
+
+        // Internet connection status
+        function updateConnection() {
+
+            const element = document.getElementById("connection");
+
+            if (navigator.onLine) {
+
+                element.textContent = "Online - Internet Connected";
+
+                element.className = "online";
+
+            } else {
+
+                element.textContent = "Offline - No Internet Connection";
+
+                element.className = "offline";
+
+            }
+
+        }
+
+        // Enable notifications
+        async function enableNotifications() {
+
+            if (!("Notification" in window)) {
+                alert("Notifications are not supported.");
+                return;
+            }
+
+            const permission = await Notification.requestPermission();
+
+            if (permission === "granted") {
+
+                alert("Notifications enabled successfully!");
+
+            } else {
+
+                alert("Notification permission not granted.");
+
+            }
+
+        }
+
+        // Send reminder
+        function sendNotification() {
+
+            if (!("Notification" in window)) {
+                alert("Notifications are not supported.");
+                return;
+            }
+
+            if (Notification.permission === "granted") {
+
+                new Notification(
+                    "Megthiran Intern Companion App",
+                    {
+                        body: "Reminder: Check your internship tasks today!"
+                    }
+                );
+
+            } else {
+
+                alert("Please enable notifications first.");
+
+            }
+
+        }
+
+        // Synchronize tasks with a backend server
+        async function syncTasks() {
+
+            if (!navigator.onLine) {
+
+                document.getElementById("syncStatus").textContent =
+                    "Offline! Tasks are safely stored on your device.";
+
+                return;
+
+            }
+
+            const pendingTasks = tasks.filter(task => !task.synced);
+
+            if (pendingTasks.length === 0) {
+
+                document.getElementById("syncStatus").textContent =
+                    "All tasks are synchronized.";
+
+                return;
+
+            }
+
+            document.getElementById("syncStatus").textContent =
+                "Connecting to server...";
+
+            try {
+
+                const response = await fetch("/api/sync", {
+
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+
+                    body: JSON.stringify({
+                        tasks: pendingTasks
+                    })
+
+                });
+
+                if (!response.ok) {
+                    throw new Error("Server unavailable");
+                }
+
+                tasks = tasks.map(task => ({
+                    ...task,
+                    synced: true
+                }));
+
+                saveTasks();
+
+                displayTasks();
+
+                document.getElementById("syncStatus").textContent =
+                    "Tasks synchronized successfully!";
+
+            } catch (error) {
+
+                document.getElementById("syncStatus").textContent =
+                    "Server unavailable. Tasks remain saved locally.";
+
+            }
+
+        }
+
+        // Automatically attempt synchronization when internet returns
+        window.addEventListener("online", function () {
+
+            updateConnection();
+
+            syncTasks();
+
+        });
+
+        window.addEventListener("offline", updateConnection);
+
+        // Initialize application
+        updateConnection();
+
+        displayTasks();
+
+    </script>
+
+</body>
+
+</html>
